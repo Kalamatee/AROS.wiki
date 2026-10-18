@@ -1,95 +1,215 @@
-# AROS Wanderer development - project knowledge base
+# Wanderer WIP (`AROS-WandererWIP`) - system overview
 
-This directory is the persistent technical documentation for the project that migrates the Wanderer WIP
-implementation into the current AROS development tree, completes it, and cleans it up. The documentation is part of
-the working context: consult the relevant documents before working on an area, and update them when the code or the
-understanding changes. Do not rely on conversation history.
+Scope: this is the entry document for the work-in-progress Wanderer rewrite found in
+`AROS-WandererWIP/workbench/system/Wanderer` (real path `/mnt/d/git-repos/AROS-WandererWIP`). It describes the WIP as a
+system in its own right at the overview level and points to the four detailed documents that cover its subsystems.
+The current AROS implementation is described separately in `current-aros.md` and
+`current-aros-classes-and-tools.md`; the two are compared in `comparison.md`.
 
-Project status: **Phase 0 complete (2026-09-02). Gating decisions answered by the user the same day
-(`wanderer/open-questions.md` section A). Migration Phase 2 (structural import) essentially COMPLETE on 2026-09-02: the WIP
-structure is in the linked current tree (`master`, uncommitted), adapted, and the `wanderer` target builds cleanly on
-pc-x86_64 and opensbi-riscv64 with `make -j 12`. Runtime verified under QEMU riscv64 (harness in `~/claude/harness/qemu-riscv`,
-ramfb 800x600): boots to the desktop, both desktop icons render, disk format no longer crashes, memory figure correct
-(`known-issues.md` WW-30, WA-23, WA-24, WA-25 resolved; WA-24 needed a fix in `workbench/c/Decoration`, the one change
-outside the Wanderer paths, see `testing.md`). Phase 3
-(behaviour re-implementation on the new architecture) started 2026-09-02: F1 (entry iteration) and F2 (path resolution)
-COMPLETE and verified under QEMU, F3 (open) partial.** The WIP tree is never modified; the current tree is
-modified only under Wanderer-related paths. Rules: no git branches or commits without the user's express permission;
-always build with `make -j 12`, and never while the user has a build running; the work stays solely in the linked
-`AROS` tree and is not mirrored to the riscv staging tree (`/mnt/d/git-repos/aros-development-team/AROS`) until the
-user asks, once it is in a working, committable state.
+Status: DRAFT (Phase 0)
 
-## Layout of the working directory
+Detailed documents for the WIP:
 
-| Entry | What it is |
+| Document | Covers |
 |---|---|
-| `AROS` -> `/mnt/d/git-repos/AROS-indevelopment` | current AROS development tree (migration target). HEAD 78f2959e68 at review time. |
-| `AROS-WandererWIP` -> `/mnt/d/git-repos/AROS-WandererWIP` | WIP tree: upstream 2309085d45 (2025-10-27) + uncommitted Wanderer rewrite + unrelated uncommitted work |
-| `build-pc-x86_64-gcc16` | build dir of the current tree, pc-x86_64 |
-| `build-opensbi-riscv64-gcc16` | build dir of the current tree, opensbi-riscv64 |
-| `build-pc-x86_64-wand-gcc16` | build dir of the WIP tree, pc-x86_64 (successful build 2026-09-01) |
-| `wanderer/` | the documentation (below) |
+| `wanderer-wip-app.md` | `main.c`, `globals.*`, `config.h`, `debug.h`, `locale.*`, top-level `mmakefile.src`, `Class_App/` (application class, Configset, LocationList, named objects, plugin loader, app menu, About, ARexx, workbench.library glue, `filesystems.c`) |
+| `wanderer-wip-iconlist.md` | `Class_Iconlist/` (the four generic Zune modules `Icon.mui`, `IconFamily.mui`, `Iconlist.mui`, `IconlistView.mui`, the `WandererIconlist`/`WandererIcon` subclasses, the image backfill module, `_old/`, and the `developer/debug/test/Zune/iconlist` tests) |
+| `wanderer-wip-window-menu-prefs-localsource.md` | `Class_Window/` (+ `MUI_Panelgroup`), `Class_Menu/`, `Class_Prefs/` (+ prefs file format), `Class_LocalSource/` (LocalSource, RootList, DirectoryList) |
+| `wanderer-wip-plugins-prefs-tools.md` | `Plugins/*` (incl. the `systray.library` inside screentitletray), the integrated `Prefs/` editor, `Tools/*`, `Icons/`, `Images/`, `Env/`, `Catalogs/` |
+| `history.md` | provenance of the WIP (SVN-era branch, 2025 revival), the upstream delta it lacks |
+| `build-system.md`, `dependencies.md` | build targets and external dependencies of both trees |
 
-## Documents
+---
 
-Start with `wanderer/comparison.md` section 9 and `wanderer/migration-plan.md` for the conclusions; the rest is
-reference.
+## 1. What the WIP is
 
-| Document | Content |
+**[FACT]** The WIP is a re-architecture of Wanderer, not an incremental change. Every core source file of the
+current implementation is deleted in the WIP working tree (`wanderer.c`, `iconwindow*.c`, `wandererprefs*.c`,
+`filesystems*.c`, `appobjects.c`, `panel_*.c`, `support.c`, `Classes/*`), and the functionality is redistributed over
+six class directories, a plugin directory and an integrated preferences editor (scratchpad `wip-status.txt`;
+`history.md` section 2.2).
+
+**[FACT]** Nothing of the WIP layout has ever been committed to any git ref. The WIP repository's committed HEAD is
+upstream master 2309085d45 (2025-10-27); the Wanderer work is entirely uncommitted. `$Id` keywords in the files point
+to SVN revisions r49403/r49405 (2014-08-16, NicJA) that are not on trunk, and file timestamps show a revival between
+2025-08-27 and 2025-10-27 (`history.md` section 2). **[INFERENCE]** The design dates from 2013-2014, plugin code from
+2009-2012, and the 2025 work reformatted and extended it without importing upstream's 2014-2026 fixes.
+
+**[FACT]** The WIP builds and links on pc-x86_64 (`build-pc-x86_64-wand-gcc16`, built 2026-09-01): `Wanderer`
+(274 KB), four Zune modules (`Icon.mui`, `IconFamily.mui`, `Iconlist.mui`, `IconlistView.mui`), seven plugin
+modules (`.wxt`), three tray items, the new `Prefs/Wanderer` editor, seven Tools, icons, images, env files and
+catalogs (`wanderer-wip-plugins-prefs-tools.md` section 0). **[OPEN QUESTION]** Whether it runs and to what degree it
+is usable has not been verified in this phase; the source review shows that most user-facing operations are stubs
+(section 4 below).
+
+---
+
+## 2. Architecture in one page
+
+```
+                      +------------------------------------------------------------+
+                      |  Wanderer  (MUIC_Application subclass, Class_App)           |
+                      |  - named-object registry ("Wanderer.Win.Workbench", ...)    |
+                      |  - Configset tree: "Wanderer" > "Window" > {"Workbench",    |
+                      |                                             "Location"}    |
+                      |  - LocationList tree (root -> "Workbench" RootList -> ...)  |
+                      |  - location handlers (LocalSource, plugin sources)          |
+                      |  - plugin loader (Wanderer:Plugins/*.wxt, LVO 5 Initialise) |
+                      |  - input handlers: command port (WB), notify port, timer    |
+                      |  - WandererPrefs object (Class_Prefs)                       |
+                      +---------+---------------------+-------------------+--------+
+                                |                     |                   |
+      MUIM_Wanderer_NewWindow   |                     |  WANDERER_CLASSINIT symbol set
+                                v                     |  (WandererWindow 0, ImageBackFill 10,
+      +-------------------------+----------+          |   RootList 110, DirectoryList 110,
+      | WandererWindow (MUIC_Window)       |          |   LocalSource 120)
+      |  location = LocationList object    |          v
+      |  configset -> iconlist class,      |   +------+---------------------------------+
+      |               menustrip, geometry  |   | Class_LocalSource                       |
+      |  Top/Left/BottomGroup = PanelGroup |   |  LocalSource : location handler         |
+      |  (plugin panels attach here)       |   |  RootList    : DOS volumes/devices      |
+      |  backfill (image backgrounds)      |   |  DirectoryList : Examine/ExNext listing |
+      +-------------------+----------------+   +-----------------------------------------+
+                          |
+                          v  pull: MUIM_Iconlist_Update
+      +-------------------+----------------------------------------------+
+      | WandererIconlist (subclass of Iconlist.mui, Class_Iconlist)        |
+      |   Iconlist.mui  : view, layout, lasso, selection, dnd (source)     |
+      |   IconFamily.mui: container of Icon objects                        |
+      |   Icon.mui      : one MUI object per icon (ARGB pixel arrays)      |
+      |   IconlistView.mui : scrollbars                                    |
+      +--------------------------------------------------------------------+
+
+      Class_Menu : WandererMenugroup/Menuitem -> MUI Menustrip (sections, IDs, hooks)
+      Plugins    : drawernav, locationbar, statusbar, syssupport (functional UI);
+                   networkbrowser, smbbrowser (skeletons); screentitletray (systray.library);
+                   audio/test/thumbnail/userfolders (not built)
+      Prefs/     : integrated prefs editor writing ENV:SYS/Wanderer/global.prefs (IFF PREF/WANR)
+```
+
+Key mechanisms (all **[FACT]**, details in the linked documents):
+
+- **Application class** `Wanderer` (`Class_App/wanderer_app.c`, 22 methods, `MUIB_Wanderer = MUIB_RSVD|0x000F1000`).
+  Public SDK header `Class_App/wanderer.h` installed as `<wanderer/wanderer.h>`.
+- **Configset** (`Class_App/configset.c`): an in-memory registry per named scope holding implementation classes
+  keyed by MUI class-name string, event-hook lists (string keys such as `"WandererWindow:Attach"`), a menu group and
+  free-form attributes, with copy-on-create inheritance from the parent scope. It is not a persistence mechanism.
+- **LocationList** (`Class_App/locationlist.c`, `MUIC_LocationList = "WandererLocation.mcc"`, a `MUIC_Family`
+  subclass): the data source abstraction. Entries are `struct LocationNode` records carrying string/IPTR attributes
+  (`"DosName"`, `"Size"`, `"Date"`, `"#ListObj"`, `"#Configset"`, ...). `RootList` and `DirectoryList` are subclasses.
+- **Location handlers** (`MUIM_Wanderer_AddLocationHandler/GetLocationHandler`): map a location string to a
+  LocationList object when a window is opened. `LocalSource` is the only built-in handler; its path resolution is a
+  stub, so only volume roots resolve today (`wanderer-wip-window-menu-prefs-localsource.md` section 4.2).
+- **Windows** (`Class_Window/wandererwindow.c`): created only by `MUIM_Wanderer_NewWindow(location)`; desktop vs
+  drawer is decided by comparing the location with the named `"Wanderer.Location.Workbench"` list.
+- **Icon lists** (`Class_Iconlist`): one MUI object per icon; population is pull-based from the window's
+  LocationList in `WandererIconlist__MUIM_Iconlist_Update`.
+- **Menus** (`Class_Menu`): a section-ordered entry tree per configset, materialised into a Zune Menustrip with
+  `MUIA_UserData = ID` and `MUIM_Notify` hooks; plugins and classes contribute entries.
+- **Plugins** (`Class_App/wanderer_plugins.c`, `plugin.h`): every file in `Wanderer:Plugins` is `OpenLibrary()`'d,
+  checked for `struct WandererPluginBase.pluginCheckSum == "WANDERERPLUGIN"`, and its LVO-5 `InitialisePlugin(app)`
+  is called. Plugins use the same public API as the built-in classes (configsets, named objects, menugroups,
+  panels, location handlers).
+- **Prefs** (`Class_Prefs/wandererprefs.c`): parses `ENV:SYS/Wanderer/global.prefs` (IFF `PREF`/`WANR`, 100-byte
+  name header + little-endian `TagItem32` records: `wanderer:global`, `wanderer:screentitle`,
+  `wanderer:viewsettings.<View>`) and re-parses on DOS notification.
+- **Concurrency**: plain DOS processes via `CreateNewProcTags` (`MUIM_Wanderer_ThreadExecute`); no thread library.
+  Directory listing, volume enumeration and the copy operation run in such processes.
+- **Logging**: `log.resource` through `debug.h` (`wandLogInfo/Error/Debug`) when `AROS_USE_LOGRES` is defined;
+  `aros/debug.h` `bug()` otherwise.
+
+---
+
+## 3. Directory map
+
+| Directory | Built? | Content (see `source-structure.md` for the file-level inventory) |
+|---|---|---|
+| `Class_App/` | yes (except `wanderer_classes.c`, `enumeratorentry.c`) | application class, configset, locationlist, plugins, menu hooks, about, rexx, wb glue, filesystems |
+| `Class_Iconlist/` | yes | `WandererIconlist`, `WandererIcon`, backfill; `MUI_Iconlist/` builds the four `.mui` modules; `_old/` unbuilt |
+| `Class_LocalSource/` | yes (except `localicon.c`, empty `rootappicon.c`/`rootbackdrop.c`, `_old/`) | LocalSource, RootList, DirectoryList |
+| `Class_Menu/` | yes (`_old/` unbuilt) | menugroup, menuitem |
+| `Class_Prefs/` | yes (except `wandererprefsfont.c`) | WandererPrefs, support; `Env/` duplicate of `Env/` |
+| `Class_Window/` | yes (`MUI_Panelgroup/` disabled via `mmakefile.sr_`) | WandererWindow, WandererPanel, window menu |
+| `Plugins/` | 7 of 11 | see `wanderer-wip-plugins-prefs-tools.md` |
+| `Prefs/` | yes | integrated prefs editor (replaces `workbench/prefs/wanderer`, which the WIP disables) |
+| `Tools/` | yes | Delete (new), DiskInfo, ExecuteCommand, ExecuteStartup, Info, WBNewDrawer, WBRename |
+| `Icons/`, `Images/`, `Env/`, `Catalogs/` | yes / yes / orphaned / yes | assets; `Env/` targets are unreachable, ENVARC files come from `Prefs/Env/` and plugin dirs |
+
+---
+
+## 4. Functional status summary
+
+**[FACT]** (evidence in the detailed documents; matrix in `functionality.md`):
+
+| Area | Status in the WIP |
 |---|---|
-| `wanderer/current-aros.md` | current tree: application core, prefs, windows, file operations, menus, workbench.library integration, prefs editor - as a system in its own right |
-| `wanderer/current-aros-classes-and-tools.md` | current tree: the `IconList`/`IconDrawerList`/`IconVolumeList`/`IconListview` Zune classes and the six Tools |
-| `wanderer/wanderer-wip.md` | WIP: overview, architecture in one page, directory map, functional status, public interfaces |
-| `wanderer/wanderer-wip-app.md` | WIP: `Class_App` (application class, Configset, LocationList, plugins, ARexx, WB glue, copy engine) and top-level files |
-| `wanderer/wanderer-wip-iconlist.md` | WIP: `Class_Iconlist` (Icon/IconFamily/Iconlist/IconlistView modules, WandererIconlist, backfill, tests) |
-| `wanderer/wanderer-wip-window-menu-prefs-localsource.md` | WIP: `Class_Window`, `Class_Menu`, `Class_Prefs` (prefs file format), `Class_LocalSource` |
-| `wanderer/wanderer-wip-plugins-prefs-tools.md` | WIP: all plugins (incl. systray), integrated prefs editor, Tools, assets |
-| `wanderer/architecture.md` | both architectures, side by side |
-| `wanderer/source-structure.md` | file-level inventory of both trees with build status |
-| `wanderer/functionality.md` | feature matrix, current vs WIP, with status markers |
-| `wanderer/comparison.md` | systematic comparison: files, architecture, APIs, dependencies, build, behaviour, regressions |
-| `wanderer/dependencies.md` | libraries, classes, headers, prefs files, assets, reverse dependencies |
-| `wanderer/build-system.md` | mmake targets, generated files, flags, the three build directories, riscv64 implications, how to build |
-| `wanderer/history.md` | git history of Wanderer, WIP provenance, the upstream delta the WIP lacks, shutdown path |
-| `wanderer/migration-plan.md` | migration requirements by category and the proposed sequence |
-| `wanderer/known-issues.md` | consolidated index of suspected defects in both trees with status |
-| `wanderer/cleanup-and-refactoring.md` | post-migration work: functionality completion, bug fixing, cleanup/refactoring |
-| `wanderer/open-questions.md` | decisions, investigations and verifications still open |
-| `wanderer/testing.md` | QEMU riscv64 runtime test procedures: image, probes, capture tool, headless driver at arbitrary sizes, results log |
+| Start-up, desktop window with volumes, opening a volume root in a new window | works in principle (built; code path complete) |
+| Opening sub-drawers by double-click | BLOCKED: `LocalSource__FindLocationPath` is a stub; app-level open handling is `#if (0)` |
+| Icon rendering, layout, lasso, selection (mouse) | implemented on the new object model |
+| Keyboard navigation | STUB (bodies commented; passes an `Object *` as a `struct List *`) |
+| Drag & drop | drag source only; the whole drop side is `#if (0)`; copy-only file operation engine exists in `Class_App/filesystems.c` (2011-era code) |
+| Window menu (Update, Select, Clear, Snapshot, Clean up, sort enable, group) | STUB (bodies `#if (0)`); only Icon/Detail view and All files work for drawers |
+| Icon menu (Open, Rename, Information, Snapshot, Unsnapshot, Leave out, Put away, Delete, Format, Empty trash) | entries exist with NULL hooks or `#if (0)` bodies: STUB |
+| New drawer, Open parent, Close, Find, hidden files toggle | missing |
+| AppIcons, AppWindows, AppMenus (workbench.library) | AppIcons not implemented; AppWindow drop inert; Tools menu title only |
+| WBHM message handling (OPEN/UPDATE/SHOW/HIDE/CLOSE) | present but OPEN/UPDATE cannot match windows (location compared as a string while it is an object) |
+| `WorkbenchControlA` | patched via `SetFunction`, returns TRUE without doing anything, never restored |
+| ARexx | 23 commands, all documentation-only stubs |
+| Prefs (global.prefs, screen title, view backgrounds, iconlist config tags) | parsed and applied; shipped default files carry upstream attribute IDs that do not match WIP IDs |
+| Hidden volumes | prefs editor writes the file; runtime never reads it |
+| Plugins: locationbar, statusbar, drawernav, syssupport | UI present; statusbar counts wrong; drawernav navigation/dnd `#if (0)`; plugin prefs all hard-coded |
+| Plugins: networkbrowser, smbbrowser | list skeletons; update threads do nothing |
+| Plugin: screentitletray | requires WIP-only Decoration/intuition private extensions absent from the current tree |
+| Shutdown/Reboot | old four-button requester, `SD_ACTION_COLDREBOOT`, `ColdReboot()`, undisposed halt window |
+| Resource management at exit | configsets, named objects, handlers, plugins, prefs data never freed |
 
-## Conventions used in the documentation
+---
 
-- Every non-trivial statement is tagged **[FACT]** (verified by reading code or build output), **[INFERENCE]**
-  (reasoned, not verified), **[SUSPECTED PROBLEM]** or **[OPEN QUESTION]**. Nothing was executed at runtime in
-  Phase 0; "works" means the code path is complete, not that it was observed working.
-- Status markers: `TODO`, `IN PROGRESS`, `BLOCKED`, `COMPLETE`, `DEPRECATED`, `UNKNOWN`, `STUB`, and in
-  `known-issues.md` `OPEN` / `FIX-DURING-MIGRATION` / `WONTFIX-DROP` / `RESOLVED`.
-- Paths are relative to the respective tree root; `file:line` references are as of the review date (current tree
-  HEAD 78f2959e68; WIP working tree of 2026-09-01).
-- Cross-references use the document name and section number.
+## 5. Public interfaces the WIP defines
 
-## Working rules for later phases
+**[FACT]** Installed into the SDK by the WIP build (`bin/pc-x86_64/gen/include/`):
 
-1. Before substantial work on an area: read the relevant document(s), its dependencies (`dependencies.md`), its
-   known issues and open questions, then the code.
-2. After any discovery or decision: update the document that holds the fact, and `open-questions.md` /
-   `known-issues.md` status. Record the rationale for decisions (in `open-questions.md` under the question, and in
-   `history.md` if architectural).
-3. Keep `functionality.md` status columns current as features are completed.
-4. Tooling notes: the source trees are on a slow WSL-mounted drive; scope git operations to paths. The shell's
-   `grep` is a ugrep wrapper that skips files it deems binary (many WIP files contain a Latin-1 byte) - use
-   `/usr/bin/grep -a`. Pre-computed data from Phase 0 (status, diffs, include lists) lives in the session scratchpad
-   and is not part of the knowledge base; regenerate if needed.
+| Header | Installed as | Provided by |
+|---|---|---|
+| `Class_App/wanderer.h` | `<wanderer/wanderer.h>` | app class, LocationList API, `MUIB_Wanderer*` bases, object names, configset names |
+| `Class_App/configset.h`, `plugin.h`, `locationhandler.h`, `enumerator.h` | `<wanderer/...>` | configset API, plugin ABI, location handler ABI, dead enumerator protocol |
+| `Class_Menu/menu.h` | `<wanderer/menu.h>` | menugroup API, menu IDs and sections |
+| `Class_Window/wandererwindow.h`, `wandererpanel.h` | `<wanderer/...>` | window attributes/methods, backfill ABI, panel class |
+| `Class_Iconlist/wanderericon.h`, `wanderericonlist.h`, `iconlistbackfill.h` | `<wanderer/...>` | Wanderer-side iconlist attributes |
+| `MUI_Iconlist/Icon_mui.h`, `IconFamily_mui.h`, `Iconlist_mui.h`, `IconlistView_mui.h` | `<mui/...>` | the generic class APIs (note: all derive their bases from `MUIB_WandererExtern` in `<wanderer/wanderer.h>`) |
+| `Plugins/screentitletray/systray.h`, `systray_protos.h` | `<libraries/systray.h>`, `<proto/systray.h>` | the runtime `systray.library` created by the plugin |
 
-## Key conclusions of Phase 0
+**[SUSPECTED PROBLEM]** The current tree has moved away from publishing MUI class headers into the SDK
+(upstream f99f9d9d98, 82895b6a51; see `history.md` section 4 and `build-system.md`). The WIP's `%copy_includes
+path=mui` and its `.conf` `cdef` blocks conflict with that policy.
 
-- The WIP is a re-architecture (LocationList data sources, Configset scoping, one MUI object per icon, external
-  plugins, menu tree) that builds but has most user-facing behaviour stubbed. It is a 2013-2014 SVN-branch design
-  revived in 2025 and lacks every upstream Wanderer change since then.
-- The current tree is feature-complete but monolithic, with a number of suspected defects of its own.
-- Migration therefore means: import and adapt the WIP structure, re-apply upstream fixes, then re-implement the
-  current behaviour on the new architecture using the current code as reference, then clean up.
-- Decisions that gate the start: whether the WIP architecture is the target, the icon-class identifier family,
-  the class-header location under the new SDK policy, and the prefs id/editor choices. See `open-questions.md`
-  section A. (The Panel/PanelGroup classes the WIP uses turned out to be upstream muimaster built-ins, so they are
-  not a blocker.)
+---
+
+## 6. Provenance and versioning
+
+- `Class_App/version.h`: `Wanderer 1.151 (29.08.2025)`; the current tree is at 1.7 (12.11.2025) with revision bumped
+  per functional change (`history.md` section 7). The two numbering lines must be reconciled (`TODO`).
+- `Catalogs/` is a git submodule checked out at an old commit (36c0d272cb, 2025-04-14) with only czech/french/german/
+  italian catalogs and a locally modified `wanderer.cd` that lacks fifteen strings upstream added
+  (`MSG_FAILED_*`, `MSG_IO_ERROR`, `MSG_SHUTDOWN_BODY2/BUTTONS2`, `MSG_WANDERER_FILEACCESS_DELETINGFILE`,
+  `MSG_WANDERER_ERROR_FILE_OPERATION`) **[FACT]** (diff run in this phase).
+- 207 of 355 source files under the WIP Wanderer directory contain Latin-1 bytes (the `(c)` sign in copyright
+  lines) and 48 have CRLF line endings **[FACT]**; the current tree's Wanderer sources are ASCII/LF (14 headers still
+  carry a Latin-1 byte). Upstream commit f8dfc5cabd converted string literals to `<aros/isoascii.h>` macros.
+
+---
+
+## 7. Open questions (WIP-level)
+
+Consolidated with the per-document questions in `open-questions.md`. The ones that shape the whole migration:
+
+1. **[OPEN QUESTION]** Is the WIP architecture (LocationList/Configset/plugins/one-object-per-icon) the intended
+   target, with the current implementation's behaviour to be re-acquired on top of it? The task statement says the
+   WIP is to be migrated, so this document assumes yes; but the amount of missing behaviour (section 4) means the
+   "migration" is largely a re-implementation of features on the new architecture.
+2. **[OPEN QUESTION]** Which identifier family survives: `IconList`/`MUIA_IconList_*` (current) or
+   `Iconlist`/`MUIA_Iconlist_*` (WIP)? Two class sets with near-identical names cannot coexist in one SDK.
+3. **[OPEN QUESTION]** Should the generic icon classes stay in `workbench/system/Wanderer` or move to
+   `workbench/classes/zune` (they no longer depend on Wanderer except through `MUIB_WandererExtern`)?
+4. **[OPEN QUESTION]** Is the runtime `systray.library` + Decoration extension design wanted at all in the current
+   tree?
