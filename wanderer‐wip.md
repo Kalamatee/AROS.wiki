@@ -1,26 +1,5 @@
 # Wanderer WIP (`AROS-WandererWIP`) - system overview
 
-Scope: this is the entry document for the work-in-progress Wanderer rewrite found in
-`AROS-WandererWIP/workbench/system/Wanderer` (real path `/mnt/d/git-repos/AROS-WandererWIP`). It describes the WIP as a
-system in its own right at the overview level and points to the four detailed documents that cover its subsystems.
-The current AROS implementation is described separately in `current-aros.md` and
-`current-aros-classes-and-tools.md`; the two are compared in `comparison.md`.
-
-Status: DRAFT (Phase 0)
-
-Detailed documents for the WIP:
-
-| Document | Covers |
-|---|---|
-| `wanderer-wip-app.md` | `main.c`, `globals.*`, `config.h`, `debug.h`, `locale.*`, top-level `mmakefile.src`, `Class_App/` (application class, Configset, LocationList, named objects, plugin loader, app menu, About, ARexx, workbench.library glue, `filesystems.c`) |
-| `wanderer-wip-iconlist.md` | `Class_Iconlist/` (the four generic Zune modules `Icon.mui`, `IconFamily.mui`, `Iconlist.mui`, `IconlistView.mui`, the `WandererIconlist`/`WandererIcon` subclasses, the image backfill module, `_old/`, and the `developer/debug/test/Zune/iconlist` tests) |
-| `wanderer-wip-window-menu-prefs-localsource.md` | `Class_Window/` (+ `MUI_Panelgroup`), `Class_Menu/`, `Class_Prefs/` (+ prefs file format), `Class_LocalSource/` (LocalSource, RootList, DirectoryList) |
-| `wanderer-wip-plugins-prefs-tools.md` | `Plugins/*` (incl. the `systray.library` inside screentitletray), the integrated `Prefs/` editor, `Tools/*`, `Icons/`, `Images/`, `Env/`, `Catalogs/` |
-| `history.md` | provenance of the WIP (SVN-era branch, 2025 revival), the upstream delta it lacks |
-| `build-system.md`, `dependencies.md` | build targets and external dependencies of both trees |
-
----
-
 ## 1. What the WIP is
 
 **[FACT]** The WIP is a re-architecture of Wanderer, not an incremental change. Every core source file of the
